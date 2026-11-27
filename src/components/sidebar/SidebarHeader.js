@@ -1,4 +1,5 @@
 import { Avatar, AvatarFallback } from "../ui/avatar";
+import Menu from "./Menu";
 
 export default function SidebarHeader() {
   return (
@@ -12,8 +13,9 @@ export default function SidebarHeader() {
           </Avatar>
           <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 rounded-full border-2 border-background" />
         </div>
-        <span className="font-semibold text-base">💬 ChatApp</span>
+        <span className="font-semibold text-base">ChatApp</span>
       </div>
+      <Menu />
     </div>
   );
 }

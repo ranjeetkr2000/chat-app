@@ -7,6 +7,8 @@ import socket from "@/lib/socket";
 
 import { addMessage } from "@/redux/slices/message";
 
+import { updateParticipantReadReceipt } from "@/redux/slices/conversation";
+
 export default function SocketEvents({ children }) {
   const dispatch = useDispatch();
 
@@ -15,10 +17,24 @@ export default function SocketEvents({ children }) {
       dispatch(addMessage(message));
     };
 
+    const onMessagesRead = ({ conversationId, userId, lastReadMessageId }) => {
+      dispatch(
+        updateParticipantReadReceipt({
+          conversationId,
+          userId,
+          lastReadMessageId,
+        }),
+      );
+    };
+
     socket.on("message:new", onNewMessage);
+
+    socket.on("messages:read", onMessagesRead);
 
     return () => {
       socket.off("message:new", onNewMessage);
+
+      socket.off("messages:read", onMessagesRead);
     };
   }, [dispatch]);
 

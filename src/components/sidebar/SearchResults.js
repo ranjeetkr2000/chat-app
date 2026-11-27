@@ -2,23 +2,31 @@ import ConversationItem from "./ConversationItem";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useDebounce } from "react-use";
+import { useDispatch } from "react-redux";
+
+import {
+    setCurrentConversation,
+} from "@/redux/slices/conversation";
+import api from "@/lib/axios";
 
 export default function SearchResults({
   query,
   selectedChat,
-  setSelectedChat,
 }) {
+
+  const dispatch = useDispatch();
   const [data, setData] = useState({
     conversations: [],
     users: [],
   });
   const [loading, setLoading] = useState(false);
+  
 
   const fetchResults = async () => {
     try {
       setLoading(true);
       const res = await api.get(
-        `search/searchConversations?query=${query}`,
+        `conversations/search?query=${query}`,
       );
       const { groups, chats, users } = res.data.data;
       const conversations = [...groups, ...chats];
@@ -45,10 +53,10 @@ export default function SearchResults({
   useEffect(() => {
     return () => {
       if (selectedChat?.tempChatId) {
-        setSelectedChat(null);
+        dispatch(setCurrentConversation(null));
       }
     }
-  }, [selectedChat, setSelectedChat]);
+  }, [selectedChat, dispatch]);
 
   if (loading) {
     return (
@@ -71,7 +79,11 @@ export default function SearchResults({
               key={chat.id}
               chat={chat}
               selectedChat={selectedChat}
-              setSelectedChat={setSelectedChat}
+              onClick={() =>
+                dispatch(
+                  setCurrentConversation(chat.id)
+                )
+              }
             />
           ))}
         </>
@@ -86,11 +98,11 @@ export default function SearchResults({
               key={user.id}
               chat={user}
               isSelected={selectedChat?.userId === user.id}
-              onClick={() => setSelectedChat({
-                ...user,
-                id: null,
-                userId: user.id,
-              })}
+              onClick={() =>
+                dispatch(
+                  setCurrentConversation(chat.id)
+                )
+              }
             />
           ))}
         </>

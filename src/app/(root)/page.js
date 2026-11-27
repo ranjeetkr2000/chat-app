@@ -1,54 +1,75 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import ChatArea from "@/components/chat/ChatArea";
-import Sidebar from "@/components/sidebar/Sidebar";
+import { useDispatch, useSelector } from "react-redux";
+
 import dayjs from "dayjs";
+
 import api from "@/lib/axios";
 
+import Sidebar from "@/components/sidebar/Sidebar";
+import ChatArea from "@/components/chat/ChatArea";
+
+import { setConversations } from "@/redux/slices/conversation";
+
 export default function Home() {
-  const [selectedChat, setSelectedChat] = useState(null);
+  const dispatch = useDispatch();
+
   const [search, setSearch] = useState("");
-  const [conversations, setConversations] = useState([]);
+
+  const conversations = useSelector(
+    (state) => state.conversation.conversations,
+  );
+
+  const currentConversationId = useSelector(
+    (state) => state.conversation.currentConversationId,
+  );
+
+  const selectedChat = conversations.find(
+    (conversation) => conversation.id === currentConversationId,
+  );
 
   useEffect(() => {
-    const fetchConversations = async () => {
+    async function fetchConversations() {
       try {
-        const data = await api.get("conversations");
-        const conv = data?.data;
-        const chats = conv?.data?.map((chat) => {
-          const name = chat.isGroup ? chat.groupName : chat.otherUser?.name;
-          const avatar = chat.isGroup
-            ? chat.groupAvatar
-            : chat.otherUser?.avatar;
+        const res = await api.get("conversations");
+
+        const chats = res.data.data.map((conversation) => {
+          const name = conversation.isGroup
+            ? conversation.groupName
+            : conversation.otherUser?.name;
+
+          const avatar = conversation.isGroup
+            ? conversation.groupAvatar
+            : conversation.otherUser?.avatar;
+
           return {
-            id: chat.id,
+            ...conversation,
             name,
             avatar,
-            lastMessage: chat.latestMessage?.content,
-            time: dayjs(chat.latestMessage?.createdAt).format("DD MMM YYYY"),
+            lastMessage: conversation.latestMessage?.content,
+            time: conversation.latestMessage?.createdAt
+              ? dayjs(conversation.latestMessage.createdAt).format(
+                  "DD MMM YYYY",
+                )
+              : "",
             unread: 1,
             online: true,
           };
         });
-        setConversations(chats ?? []);
-      } catch (error) {
-        console.log({ error });
+
+        dispatch(setConversations(chats));
+      } catch (err) {
+        console.error(err);
       }
-    };
+    }
 
     fetchConversations();
-  }, []);
+  }, [dispatch]);
 
   return (
     <div className="flex h-screen bg-background overflow-hidden">
-      <Sidebar
-        chats={conversations}
-        search={search}
-        setSearch={setSearch}
-        selectedChat={selectedChat}
-        setSelectedChat={setSelectedChat}
-      />
+      <Sidebar chats={conversations} search={search} setSearch={setSearch} />
 
       <ChatArea selectedChat={selectedChat} />
     </div>

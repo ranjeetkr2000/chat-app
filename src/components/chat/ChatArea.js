@@ -13,9 +13,11 @@ import MessageInput from "./MessageInput";
 export default function ChatArea({ selectedChat }) {
   const dispatch = useDispatch();
 
-  const messages = useSelector(
-    (state) => state.message.byConversation[selectedChat?.id],
-  ) ?? [];
+  let { messages, hasMore } =
+    useSelector((state) => state.message.byConversation[selectedChat?.id]) ??
+    {};
+
+  if (!messages) messages = [];
 
   async function getMessagesLatest(conversationId = selectedChat?.id) {
     if (!conversationId) return;
@@ -25,7 +27,8 @@ export default function ChatArea({ selectedChat }) {
     dispatch(
       setMessages({
         conversationId,
-        messages: res.data.data,
+        messages: res.data.data.messages,
+        hasMore: res.data.data.hasMore,
       }),
     );
   }
@@ -33,17 +36,13 @@ export default function ChatArea({ selectedChat }) {
   async function fetchOlderMessages() {
     if (!messages.length) return [];
 
-    const firstMessageId = messages[0].id;
+    const lastMessageId = messages.at(-1).id;
 
-    const params = new URLSearchParams();
+    const res = await api.get(
+      `messages/before/${lastMessageId}?conversationId=${selectedChat.id}`,
+    );
 
-    params.append("conversationId", selectedChat.id);
-
-    params.append("beforeMessageId", firstMessageId);
-
-    const res = await api.get(`messages/before?${params.toString()}`);
-
-    const older = res.data.data;
+    const older = res.data.data.messages;
 
     if (older.length) {
       dispatch(
@@ -62,7 +61,6 @@ export default function ChatArea({ selectedChat }) {
   useEffect(() => {
     if (!selectedChat) return;
 
-    // Already cached
     if (messages.length) return;
 
     getMessagesLatestEvent(selectedChat.id);
@@ -72,7 +70,7 @@ export default function ChatArea({ selectedChat }) {
     try {
       await api.post("messages", {
         text,
-        conversationId: selectedChat?.id,
+        conversationId: selectedChat.id,
       });
 
       onSuccess();
@@ -88,9 +86,10 @@ export default function ChatArea({ selectedChat }) {
       <ChatHeader chat={selectedChat} />
 
       <MessageArea
+        conversation={selectedChat}
         messages={messages}
         fetchOlderMessages={fetchOlderMessages}
-        hasMore={true}
+        hasMore={hasMore}
       />
 
       <MessageInput onSend={onSend} />

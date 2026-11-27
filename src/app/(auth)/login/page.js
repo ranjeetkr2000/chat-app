@@ -57,7 +57,7 @@ const LoginPage = () => {
   const onSubmit = async (data) => {
     try {
       const res = await api.post("auth/login", data);
-      dispatch(setUser(res?.data?.data?.user));
+      dispatch(setUser(res?.data?.data));
       toast.success(`Login Success!`);
       router.replace("/");
     } catch (error) {

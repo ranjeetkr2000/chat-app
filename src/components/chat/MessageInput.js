@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Input } from "../ui/input";
+import { Button } from "../ui/button";
 
 export default function MessageInput({ onSend }) {
   const [text, setText] = useState("");
@@ -14,6 +15,7 @@ export default function MessageInput({ onSend }) {
 
   const onSubmit = (e) => {
     e.preventDefault();
+    if(text === "") return;
     onSend({ text, onSuccess })
   }
 
@@ -27,12 +29,13 @@ export default function MessageInput({ onSend }) {
           onChange={onChange}
         />
 
-        <button
-          className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-secondary"
+        <Button
+          size="icon"
           type="submit"
+          disabled={!text}
         >
           ➤
-        </button>
+        </Button>
       </div>
     </form>
   );

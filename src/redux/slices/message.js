@@ -12,22 +12,29 @@ export const messageSlice = createSlice({
 
   reducers: {
     setMessages: (state, action) => {
-      const { conversationId, messages } = action.payload;
+      const { conversationId, messages, hasMore } = action.payload;
 
-      state.byConversation[conversationId] = messages;
+      state.byConversation[conversationId] = {
+        messages,
+        hasMore
+      };
     },
 
     prependMessages: (state, action) => {
-      const { conversationId, messages } = action.payload;
+      const { conversationId, messages, hasMore } = action.payload;
 
       if (!state.byConversation[conversationId]) {
-        state.byConversation[conversationId] = [];
+        state.byConversation[conversationId] = {
+          messages: [],
+          hasMore: true,
+        };
       }
 
-      state.byConversation[conversationId] = [
-        ...messages,
-        ...state.byConversation[conversationId],
+      state.byConversation[conversationId].messages = [
+        ...state.byConversation[conversationId].messages,
+        ...messages
       ];
+      state.byConversation[conversationId].hasMore = hasMore;
     },
 
     addMessage: (state, action) => {
@@ -35,16 +42,19 @@ export const messageSlice = createSlice({
       const conversationId = message.conversationId;
 
       if (!state.byConversation[conversationId]) {
-        state.byConversation[conversationId] = [];
+        state.byConversation[conversationId] = {
+          messages: [],
+          hasMore: true,
+        };
       }
 
       // Prevent duplicate messages (HTTP + Socket)
-      const exists = state.byConversation[conversationId].some(
+      const exists = state.byConversation[conversationId].messages.some(
         (m) => m.id === message.id,
       );
 
       if (!exists) {
-        state.byConversation[conversationId].push(message);
+        state.byConversation[conversationId].messages.unshift(message);
       }
     },
 
@@ -52,7 +62,7 @@ export const messageSlice = createSlice({
       const message = action.payload;
       const conversationId = message.conversationId;
 
-      const messages = state.byConversation[conversationId];
+      const messages = state.byConversation[conversationId].messages;
 
       if (!messages) return;
 
@@ -68,11 +78,11 @@ export const messageSlice = createSlice({
     deleteMessage: (state, action) => {
       const { conversationId, messageId } = action.payload;
 
-      const messages = state.byConversation[conversationId];
+      const messages = state.byConversation[conversationId].messages;
 
       if (!messages) return;
 
-      state.byConversation[conversationId] = messages.filter(
+      state.byConversation[conversationId].messages = messages.filter(
         (m) => m.id !== messageId,
       );
     },
